@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>التحليل التربوي الذكي - تقرير المعلم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--primary:#1e88e5;--accent:#22c55e;--muted:#556b78}
+*{box-sizing:border-box}body{font-family:'Cairo',sans-serif;margin:0;background:var(--bg);color:#042a3b;padding:16px}
+.container{max-width:1100px;margin:0 auto;background:var(--card);border-radius:10px;box-shadow:0 12px 30px rgba(2,6,23,0.06);overflow:hidden}
+header{background:linear-gradient(120deg,var(--primary),#0b5ea8);color:#fff;padding:20px;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:1.8rem;font-weight:700}
+.controls{padding:20px;border-bottom:1px solid #e0e6ec;display:grid;grid-template-columns:1fr 1fr 1fr;gap:15px}
+.form-group{margin-bottom:15px;display:flex;flex-direction:column}
+label{font-weight:600;margin-bottom:5px;font-size:0.9rem;color:var(--muted)}
+input[type=text],textarea{padding:10px;border:1px solid #c8d0d9;border-radius:6px;font-size:1rem;font-family:'Cairo',sans-serif;transition:border-color 0.2s}
+input[type=text]:focus,textarea:focus{border-color:var(--primary);outline:none}
+textarea{resize:vertical;min-height:100px}
+.btn{padding:12px 20px;border:none;border-radius:8px;font-size:1rem;font-weight:700;cursor:pointer;transition:background-color 0.2s,box-shadow 0.2s;text-align:center}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:#1565c0;box-shadow:0 4px 10px rgba(30,136,229,0.3)}
+.btn-secondary{background:#f0f6fb;color:var(--primary);border:2px solid var(--primary)}
+.btn-secondary:hover{background:#e0e6ec}
+.results{padding:20px;background:#f9fbfd}
+.result-header{border-bottom:2px solid var(--primary);padding-bottom:15px;margin-bottom:20px}
+.result-header h2{margin:0;font-size:1.6rem;color:var(--primary)}
+.result-header p{margin:5px 0 0;color:var(--muted)}
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.summary-card{background:var(--card);padding:20px;border-radius:8px;box-shadow:0 2px 5px rgba(0,0,0,0.05);border-left:5px solid var(--accent)}
+.summary-card h4{margin-top:0;font-size:1.1rem;color:var(--muted)}
+.summary-card .value{font-size:2rem;font-weight:700;color:var(--primary)}
+.section-title{font-size:1.4rem;color:#042a3b;margin:30px 0 15px 0;border-bottom:1px solid #e0e6ec;padding-bottom:5px}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:30px}
+.chart-container{background:var(--card);padding:20px;border-radius:8px;box-shadow:0 2px 5px rgba(0,0,0,0.05)}
+.chart-container canvas{width:100%!important;height:300px!important}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:0.9rem}
+th,td{padding:10px;border:1px solid #e0e6ec;text-align:center;white-space:nowrap}
+th{background:#f0f6fb;font-weight:700;color:var(--muted)}
+.category-ممتاز{background:#dcfce7;color:#15803d}
+.category-جيد-جدا{background:#fef9c3;color:#a16207}
+.category-جيد{background:#ffedd5;color:#c2410c}
+.category-مقبول{background:#fee2e2;color:#b91c1c}
+.category-ضعيف{background:#fecaca;color:#991b1b}
+.report-content{padding:20px;background:var(--card);border-radius:8px;box-shadow:0 2px 5px rgba(0,0,0,0.05);margin-top:20px}
+.report-content h3{color:var(--primary);margin-top:0;font-size:1.3rem}
+.report-content p{white-space:pre-wrap;font-size:1rem;line-height:1.6}
+.action-buttons{margin-top:20px;display:flex;gap:10px;justify-content:center}
+@media (max-width:768px){.controls{grid-template-columns:1fr}
+.chart-grid{grid-template-columns:1fr}
+.summary-grid{grid-template-columns:1fr}
+.action-buttons{flex-direction:column}
+.btn-analyze{order:1}
+.btn-back{order:2}
+.btn-print{order:3}
+}
+@media print{ 
+  .no-print{display:none!important} 
+  header, .controls { page-break-after: avoid } 
+  .container{box-shadow:none} 
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>التحليل التربوي الذكي</h1>
+    <span style="font-size:0.9rem">للمعلم</span>
+  </header>
+
+  <div id="inputSection">
+    <div class="controls">
+      <div class="form-group">
+        <label for="teacherName">اسم المعلم:</label>
+        <input type="text" id="teacherName" placeholder="أدخل اسمك" value="محمد الحربي">
+      </div>
+      <div class="form-group">
+        <label for="schoolName">اسم المدرسة:</label>
+        <input type="text" id="schoolName" placeholder="أدخل اسم المدرسة" value="ثانوية الرازي">
+      </div>
+      <div class="form-group">
+        <label for="subject">المادة:</label>
+        <input type="text" id="subject" placeholder="اسم المادة" value="الرياضيات">
+      </div>
+      <div class="form-group">
+        <label for="testType">نوع الاختبار:</label>
+        <input type="text" id="testType" placeholder="اختبار شهري/فصلي" value="اختبار فصلي">
+      </div>
+      <div class="form-group">
+        <label for="testDate">تاريخ الاختبار:</label>
+        <input type="text" id="testDate" placeholder="التاريخ" value="2024-05-15">
+      </div>
+      <div class="form-group">
+        <label for="maxGrade">الدرجة الكلية القصوى للاختبار:</label>
+        <input type="number" id="maxGrade" placeholder="مثال: 20" value="20">
+      </div>
+    </div>
+    
+    <div class="controls" style="grid-template-columns:1fr">
+      <div class="form-group">
+        <label for="grades">إدخال درجات الطلاب (نسخ ولصق):</label>
+        <textarea id="grades" placeholder="مثال (الاسم \t الدرجة):&#10;محمد \t 18&#10;سعد \t 15&#10;خالد \t 10" style="min-height:200px"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="classesData">إدخال بيانات الفصول (مفصولة بسطر جديد):</label>
+        <textarea id="classesData" placeholder="مثال (الفصل \t الاسم):&#10;فصل 1 \t محمد&#10;فصل 2 \t سعد&#10;فصل 1 \t خالد" style="min-height:150px"></textarea>
+      </div>
+    </div>
+    
+    <div class="controls" style="grid-template-columns:1fr">
+        <button class="btn btn-primary" id="analyzeBtn">تحليل تربوي متقدم</button>
+    </div>
+  </div>
+
+  <div id="resultsSection" style="display:none">
+    <div class="results">
+      <div class="result-header">
+        <h2 id="reportTitle"></h2>
+        <p id="reportMeta"></p>
+      </div>
+
+      <div class="summary-grid" id="summaryArea">
+        </div>
+      
+      <h3 class="section-title">الأداء العام حسب الفئات</h3>
+      <div class="chart-grid">
+          <div class="chart-container">
+              <canvas id="categoryChart"></canvas>
+          </div>
+          <div class="chart-container">
+              <canvas id="distributionChart"></canvas>
+          </div>
+      </div>
+      
+      <h3 class="section-title">تحليل الأداء حسب الفصول الدراسية</h3>
+      <div id="perClassArea">
+        </div>
+
+      <h3 class="section-title">القراءة التربوية والتوصيات</h3>
+      <div class="report-content">
+        <p id="finalPedReport" contenteditable="true">
+            </p>
+      </div>
+      
+      <div class="action-buttons no-print">
+        <button class="btn btn-secondary btn-back" id="backBtn">العودة لتعديل البيانات</button>
+        <button class="btn btn-primary btn-print" id="printBtn">طباعة (صفحة مستقلة)</button>
+        <button class="btn btn-secondary" id="savePdfBtn">حفظ كـ PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let processedData = {};
+let classCharts = [];
+
+const escapeHtml = (text) => {
+  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+  return text.replace(/[&<>"']/g, (m) => map[m]);
+};
+
+const toFixed = (num, fixed) => {
+    const re = new RegExp('^-?\\d+(?:\\.\\d{0,' + (fixed || -1) + '})?');
+    return num.toString().match(re)[0];
+};
+
+const parseData = (gradesInput, classesInput, maxGrade) => {
+    // 1. Parse Grades
+    const gradesMap = {};
+    const gradesLines = gradesInput.trim().split('\n').filter(line => line.trim() !== '');
+    gradesLines.forEach(line => {
+        const parts = line.trim().split(/\s*[\t,]\s*/); // Split by tab or comma
+        if (parts.length >= 2) {
+            const name = parts[0].trim();
+            const grade = parseFloat(parts[1].trim());
+            if (name && !isNaN(grade)) {
+                gradesMap[name] = grade;
+            }
+        }
+    });
+
+    // 2. Parse Classes and merge with Grades
+    const classData = {};
+    const rows = [];
+    const classesLines = classesInput.trim().split('\n').filter(line => line.trim() !== '');
+    classesLines.forEach(line => {
+        const parts = line.trim().split(/\s*[\t,]\s*/);
+        if (parts.length >= 2) {
+            const className = parts[0].trim();
+            const studentName = parts[1].trim();
+
+            if (gradesMap.hasOwnProperty(studentName)) {
+                const grade = gradesMap[studentName];
+                const percent = (grade / maxGrade) * 100;
+                let category;
+
+                if (percent >= 90) category = 'ممتاز';
+                else if (percent >= 80) category = 'جيد جداً';
+                else if (percent >= 70) category = 'جيد';
+                else if (percent >= 60) category = 'مقبول';
+                else category = 'ضعيف';
+
+                const row = { name: studentName, grade: grade, percent: percent, category: category, class: className };
+                rows.push(row);
+
+                if (!classData[className]) {
+                    classData[className] = [];
+                }
+                classData[className].push(row);
+            }
+        }
+    });
+
+    // 3. Calculate Stats
+    const stats = (data) => {
+        const grades = data.map(r => r.percent).sort((a, b) => a - b);
+        const count = grades.length;
+        const sum = grades.reduce((a, b) => a + b, 0);
+        const meanPercent = sum / count;
+        
+        // Median
+        const mid = Math.floor(count / 2);
+        const median = count % 2 !== 0 ? grades[mid] : (grades[mid - 1] + grades[mid]) / 2;
+
+        // Standard Deviation
+        const squaredDifferences = grades.map(score => Math.pow(score - meanPercent, 2));
+        const variance = squaredDifferences.reduce((a, b) => a + b, 0) / count;
+        const stdDev = Math.sqrt(variance);
+
+        // Categories
+        const categories = {
+            'ممتاز': data.filter(r => r.category === 'ممتاز'),
+            'جيد جداً': data.filter(r => r.category === 'جيد جداً'),
+            'جيد': data.filter(r => r.category === 'جيد'),
+            'مقبول': data.filter(r => r.category === 'مقبول'),
+            'ضعيف': data.filter(r => r.category === 'ضعيف')
+        };
+        
+        const totalCats = data.length;
+        const catPercentages = {
+            'ممتاز': totalCats > 0 ? (categories['ممتاز'].length / totalCats) * 100 : 0,
+            'جيد جداً': totalCats > 0 ? (categories['جيد جداً'].length / totalCats) * 100 : 0,
+            'جيد': totalCats > 0 ? (categories['جيد'].length / totalCats) * 100 : 0,
+            'مقبول': totalCats > 0 ? (categories['مقبول'].length / totalCats) * 100 : 0,
+            'ضعيف': totalCats > 0 ? (categories['ضعيف'].length / totalCats) * 100 : 0
+        };
+
+        return { count, sum, meanPercent, median: toFixed(median, 2), stdDev, categories, catPercentages };
+    };
+
+    const overallStats = stats(rows);
+    const processed = [];
+
+    // Process overall data
+    processed.push({ label: 'إجمالي أداء الطلاب', stats: overallStats, rows: rows, isOverall: true });
+
+    // Process per class data
+    Object.keys(classData).forEach(className => {
+        const classStats = stats(classData[className]);
+        processed.push({ label: 'الفصل: ' + className, stats: classStats, rows: classData[className], isOverall: false });
+    });
+
+    return processed;
+};
+
+const generateReport = (data, meta, maxGrade) => {
+    // 1. Overall Summary
+    const overall = data[0].stats;
+    const totalStudents = overall.count;
+    const passCount = totalStudents - overall.categories['ضعيف'].length;
+    const passRate = (passCount / totalStudents) * 100;
+    
+    let report = `تحليل عام لـ ${totalStudents} طالب/طالبة في مادة ${meta.subject}، اختبار ${meta.testType} (من ${maxGrade} درجة)، بتاريخ ${meta.testDate}:\n\n`;
+
+    report += `مؤشرات الأداء:\n`;
+    report += `* نسبة النجاح الكلية: ${toFixed(passRate, 1)}%.\n`;
+    report += `* متوسط الأداء العام: ${toFixed(overall.meanPercent, 1)}%.\n`;
+    report += `* التشتت في الدرجات (الانحراف المعياري): ${toFixed(overall.stdDev, 1)}%.\n\n`;
+
+    // 2. Category Analysis
+    report += `تحليل الفئات:\n`;
+    report += `* ممتاز (90% فأكثر): ${overall.categories['ممتاز'].length} طلاب (${toFixed(overall.catPercentages['ممتاز'], 1)}%).\n`;
+    report += `* جيد جداً (80-89%): ${overall.categories['جيد جداً'].length} طلاب (${toFixed(overall.catPercentages['جيد جداً'], 1)}%).\n`;
+    report += `* ضعيف (أقل من 60%): ${overall.categories['ضعيف'].length} طلاب (${toFixed(overall.catPercentages['ضعيف'], 1)}%).\n\n`;
+
+    // 3. Recommendations
+    report += `التوصيات التربوية:\n`;
+
+    if (overall.meanPercent >= 85) {
+        report += `* الأداء العام ممتاز! استمر في استخدام الأنشطة الإثرائية لتعميق فهم الطلاب المتميزين.\n`;
+    } else if (overall.meanPercent >= 70) {
+        report += `* الأداء جيد: يوصى بتنويع أساليب التدريس وتقديم تغذية راجعة فردية للفئة التي تحتاج إلى تحسين (المقبول والجيد).\n`;
+    } else {
+        report += `* الأداء يحتاج إلى مراجعة: يجب إعادة النظر في الأهداف التعليمية وطرق التقويم. قد يحتاج الأمر إلى حصص علاجية مكثفة للطلاب في فئتي المقبول والضعيف.\n`;
+    }
+
+    if (overall.stdDev >= 15) {
+        report += `* التشتت كبير: يشير الانحراف المعياري العالي إلى فجوة كبيرة بين أداء الطلاب. يوصى بتطبيق تقييم قبلي لتحديد مستوى الفصول وتوفير مسارات تعليمية متباينة.\n`;
+    } else {
+        report += `* التشتت منخفض: الأداء متجانس نسبياً، مما يسهل استهداف الفئة الأضعف ببرامج موحدة.\n`;
+    }
+
+    if (overall.categories['ضعيف'].length > 0) {
+        report += `* متابعة خاصة: يجب تحليل أخطاء الطلاب في فئة الضعيف (${overall.categories['ضعيف'].map(r => r.name).join(', ')}) لتحديد المهارات الأكثر ضعفاً وتوفير خطة دعم فردية.\n`;
+    }
+    
+    return report;
+};
+
+const renderResults = (ctx) => {
+    const { processed, meta, maxGrade } = ctx;
+    const overall = processed[0];
+    const overallStats = overall.stats;
+
+    // 1. Update Header
+    document.getElementById('reportTitle').textContent = `تقرير تحليل اختبار ${meta.testType}`;
+    document.getElementById('reportMeta').textContent = `${meta.subject} | المعلم: ${meta.teacher} | المدرسة: ${meta.school} | الدرجة الكلية: ${maxGrade} | التاريخ: ${meta.testDate}`;
+
+    // 2. Render Summary Cards
+    document.getElementById('summaryArea').innerHTML = `
+        <div class="summary-card"><h4>عدد الطلاب</h4><div class="value">${overallStats.count}</div></div>
+        <div class="summary-card"><h4>متوسط الأداء</h4><div class="value">${toFixed(overallStats.meanPercent, 1)}%</div></div>
+        <div class="summary-card"><h4>نسبة النجاح</h4><div class="value">${toFixed((overallStats.count - overallStats.categories['ضعيف'].length) / overallStats.count * 100, 1)}%</div></div>
+        <div class="summary-card"><h4>الانحراف المعياري</h4><div class="value">${toFixed(overallStats.stdDev, 1)}%</div></div>
+    `;
+    
+    // 3. Render Charts
+    clearCharts();
+    const categories = ['ممتاز', 'جيد جداً', 'جيد', 'مقبول', 'ضعيف'];
+    const categoryCounts = categories.map(cat => overallStats.categories[cat].length);
+    const categoryColors = ['#22c55e', '#facc15', '#fb923c', '#ef4444', '#b91c1c'];
+
+    new Chart(document.getElementById('categoryChart'), {
+        type: 'pie',
+        data: {
+            labels: categories,
+            datasets: [{
+                data: categoryCounts,
+                backgroundColor: categoryColors,
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top' },
+                title: { display: true, text: 'توزيع الطلاب على فئات الأداء' }
+            }
+        }
+    });
+
+    new Chart(document.getElementById('distributionChart'), {
+        type: 'bar',
+        data: {
+            labels: categories,
+            datasets: [{
+                label: 'عدد الطلاب',
+                data: categoryCounts,
+                backgroundColor: categoryColors,
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                title: { display: true, text: 'التمثيل البياني لعدد الطلاب حسب الفئة' }
+            },
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+
+    // 4. Render Per Class Area
+    let perClassHtml = '';
+    processed.forEach(p => {
+        if (!p.isOverall) {
+            perClassHtml += `<h4 class="section-title">${p.label}</h4>`;
+        } else {
+            // Overall table is included in perClassArea for simplicity but styled differently
+            perClassHtml += `<h4 class="section-title">إجمالي أداء الطلاب حسب الفصل</h4>`;
+        }
+
+        // Table Summary
+        perClassHtml += `<div class="table-wrap">
+            <table>
+                <tr><th>المتوسط %</th><th>الوسيط %</th><th>الانحراف %</th><th>ممتاز</th><th>جيد جداً</th><th>جيد</th><th>مقبول</th><th>ضعيف</th></tr>
+                <tr>
+                    <td>${toFixed(p.stats.meanPercent, 2)}%</td>
+                    <td>${p.stats.median}%</td>
+                    <td>${toFixed(p.stats.stdDev, 2)}%</td>
+                    <td class="category-ممتاز">${p.stats.categories['ممتاز'].length}</td>
+                    <td class="category-جيد-جدا">${p.stats.categories['جيد جداً'].length}</td>
+                    <td class="category-جيد">${p.stats.categories['جيد'].length}</td>
+                    <td class="category-مقبول">${p.stats.categories['مقبول'].length}</td>
+                    <td class="category-ضعيف">${p.stats.categories['ضعيف'].length}</td>
+                </tr>
+            </table>
+        </div>`;
+
+        // Detailed Students List
+        perClassHtml += `<div class="table-wrap" style="margin-top:15px">
+            <table>
+                <tr><th>الرقم</th><th>الاسم</th><th>الدرجة</th><th>النسبة</th><th>الفئة</th></tr>`;
+        
+        p.rows.sort((a, b) => b.grade - a.grade).forEach((row, index) => {
+            perClassHtml += `<tr>
+                <td>${index + 1}</td>
+                <td style="text-align:right">${escapeHtml(row.name)}</td>
+                <td>${row.grade} / ${maxGrade}</td>
+                <td>${toFixed(row.percent, 2)}%</td>
+                <td class="category-${row.category.replace(/\s/g, '-')}" style="font-weight:700">${row.category}</td>
+            </tr>`;
+        });
+        perClassHtml += `</table></div>`;
+        
+        // Add chart for per class performance (Optional, complexity reasons, let's keep it simple)
+    });
+
+    document.getElementById('perClassArea').innerHTML = perClassHtml;
+
+    // 5. Generate and Render Report Text
+    const reportText = generateReport(processed, meta, maxGrade);
+    document.getElementById('finalPedReport').textContent = reportText;
+
+    // 6. Show results
+    document.getElementById('inputSection').style.display = 'none';
+    document.getElementById('resultsSection').style.display = 'block';
+};
+
+const clearCharts = () => {
+    classCharts.forEach(chart => chart.destroy());
+    classCharts = [];
+};
+
+document.getElementById('analyzeBtn').addEventListener('click', () => {
+    const gradesInput = document.getElementById('grades').value;
+    const classesInput = document.getElementById('classesData').value;
+    const maxGrade = parseFloat(document.getElementById('maxGrade').value);
+    
+    if (isNaN(maxGrade) || maxGrade <= 0 || !gradesInput.trim() || !classesInput.trim()) {
+        alert('الرجاء إدخال جميع البيانات المطلوبة (الدرجات القصوى ودرجات الطلاب وبيانات الفصول) بشكل صحيح.');
+        return;
+    }
+    
+    const meta = {
+        teacher: document.getElementById('teacherName').value || 'محمد الحربي',
+        school: document.getElementById('schoolName').value || 'ثانوية الرازي',
+        subject: document.getElementById('subject').value || '',
+        testType: document.getElementById('testType').value || '',
+        testDate: document.getElementById('testDate').value || ''
+    };
+
+    try {
+        const processed = parseData(gradesInput, classesInput, maxGrade);
+        if (processed.length <= 1 || processed[0].rows.length === 0) {
+             alert('لم يتم العثور على أي طلاب مطابقين بين قائمة الدرجات وقائمة الفصول. تأكد من تطابق الأسماء.');
+             return;
+        }
+        
+        const ctx = { processed, meta, maxGrade };
+        renderResults(ctx);
+        setGlobal(processed); // Save for printing
+    } catch (e) {
+        console.error(e);
+        alert('حدث خطأ أثناء معالجة البيانات. الرجاء التأكد من التنسيق الصحيح للمدخلات.');
+    }
+});
+
+/* Back & Print */
+document.getElementById('backBtn').addEventListener('click', ()=> {
+  document.getElementById('resultsSection').style.display='none';
+  document.getElementById('inputSection').style.display='block';
+  clearCharts();
+});
+
+// ********* الكود الصحيح لزر الطباعة (باستخدام localStorage) *********
+document.getElementById('printBtn').addEventListener('click', ()=> {
+    // 1. التأكد من وجود البيانات
+    if(!window._processed){ alert('لا توجد نتائج للطباعة. نفّذ التحليل أولاً.'); return; }
+
+    // 2. تجميع الحمولة (Payload)
+    const payload = { 
+        processed: window._processed.processed, 
+        meta: window._processed.meta, 
+        recommendations: document.getElementById('finalPedReport').innerText 
+    };
+
+    // 3. تخزين البيانات مؤقتاً في localStorage
+    localStorage.setItem('printAnalysisData', JSON.stringify(payload));
+    
+    // 4. فتح صفحة الطباعة (P كبيرة لتطابق اسم الملف)
+    window.open('Print.html','_blank');
+});
+// ***************************************************************
+
+window._processed = null;
+function setGlobal(proc){ window._processed = { processed: proc, meta:{ teacher: document.getElementById('teacherName').value || 'محمد الحربي', school: document.getElementById('schoolName').value || 'ثانوية الرازي', subject: document.getElementById('subject').value || '', testType: document.getElementById('testType').value || '', testDate: document.getElementById('testDate').value || '' } }; }
+(function(){
+  const orig = renderResults;
+  renderResults = function(ctx){
+    orig(ctx);
+    setGlobal({processed: ctx.processed, meta:{ teacher: document.getElementById('teacherName').value || 'محمد الحربي', school: document.getElementById('schoolName').value || 'ثانوية الرازي', subject: document.getElementById('subject').value || '', testType: document.getElementById('testType').value || '', testDate: document.getElementById('testDate').value || '' }});
+  };
+})();
+
+// Save as PDF functionality
+document.getElementById('savePdfBtn').addEventListener('click', () => {
+    // Hide buttons during PDF generation
+    document.querySelector('.action-buttons').style.display = 'none';
+
+    const pdfOptions = {
+        margin: 10,
+        filename: 'التحليل_التربوي_المتقدم.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+    
+    const element = document.getElementById('resultsSection');
+    
+    html2pdf().from(element).set(pdfOptions).save().then(() => {
+        // Show buttons again after PDF generation
+        document.querySelector('.action-buttons').style.display = 'flex';
+    });
+});
+</script>
+</body>
+</html>
